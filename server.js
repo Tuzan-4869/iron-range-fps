@@ -9,6 +9,7 @@ const PORT = parseInt(process.env.PORT || '8080', 10);
 const PUBLIC_HTML = path.join(__dirname, 'public', 'index.html');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const FIRST_TO_WINS = 5;
+const MAX_HP = 500;
 
 // ============================================================================
 // MINIMAL ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -102,6 +103,7 @@ function serializeRoom(room) {
     status: room.status,
     round: room.round,
     firstTo: room.firstTo,
+    maxHp: MAX_HP,
     winnerSlot: room.winnerSlot,
     playerCount: room.slots.filter(Boolean).length,
     players: room.slots.map((p, idx) => p ? {
@@ -133,12 +135,12 @@ function startCountdown(room, isNextRound = false) {
     room.round = 1;
     room.winnerSlot = null;
     for (const p of room.slots) {
-      if (p) { p.score = 0; p.kills = 0; p.headshots = 0; p.hp = 100; }
+      if (p) { p.score = 0; p.kills = 0; p.headshots = 0; p.hp = MAX_HP; }
     }
   } else {
     room.round++;
     for (const p of room.slots) {
-      if (p) p.hp = 100;
+      if (p) p.hp = MAX_HP;
     }
   }
   broadcastState(room);
@@ -283,7 +285,7 @@ function removeClient(room, client) {
   const remaining = room.slots.find(Boolean);
   if (remaining) {
     remaining.ready = false;
-    remaining.hp = 100;
+    remaining.hp = MAX_HP;
     room.status = 'waiting';
     room.winnerSlot = null;
     sendJson(remaining, { type: 'opponent_left', name: client.name });
@@ -351,7 +353,7 @@ server.on('upgrade', (req, socket) => {
     slot,
     name: cleanName(url.searchParams.get('name'), slot === 0 ? 'Chiến binh 1' : 'Chiến binh 2'),
     ready: false,
-    hp: 100,
+    hp: MAX_HP,
     score: 0,
     kills: 0,
     headshots: 0,

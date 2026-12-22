@@ -243,7 +243,7 @@
       <div id="hudHpBox" class="tactical-panel px-3.5 py-2 rounded-sm w-[205px] hidden">
         <div class="flex items-baseline justify-between">
           <span class="text-[10px] uppercase tracking-widest text-stone-400 font-bold">MÁU (HP)</span>
-          <span id="hudHpVal" class="text-2xl font-black mono-num text-emerald-400 leading-none">100</span>
+          <span id="hudHpVal" class="text-2xl font-black mono-num text-emerald-400 leading-none">500</span>
         </div>
         <div class="mt-1.5 h-2 bg-stone-950/90 border border-stone-700/80 overflow-hidden">
           <div id="hudHpFill" class="h-full bg-emerald-400 transition-all duration-100" style="width:100%"></div>
@@ -1194,6 +1194,7 @@
 
   const urlParams = new URLSearchParams(window.location.search);
   const initialRoom = (urlParams.get('room') || 'lobby').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 16) || 'lobby';
+  const MAX_HP = 500;
   const savedName = storageGet('ir_name', 'Lính_' + Math.floor(100 + Math.random() * 899));
 
   const state = {
@@ -1211,7 +1212,7 @@
     combo: 1, bestCombo: 1, comboTimer: 0, reactionSum: 0, reactionCount: 0, lastCountBeep: 0,
     // Player physics & HP
     px: 0, py: 0, pz: 14.2, vx: 0, vy: 0, vz: 0, yaw: 0, pitch: 0.02,
-    hp: 100, onGround: true, crouching: false, eyeHeight: 1.68, bobPhase: 0, stepTimer: 0,
+    hp: MAX_HP, onGround: true, crouching: false, eyeHeight: 1.68, bobPhase: 0, stepTimer: 0,
     // Weapon
     wIdx: 1, ammo: WEAPONS.map(w => w.magSize), fireCD: 0, reloadTimer: 0, reloadTotal: 0,
     swapTimer: 0, recoilKick: 0, recoilPitchBuf: 0, recoilYawBuf: 0, moveCycle: 0,
@@ -1235,7 +1236,7 @@
     x: 0, y: 0, z: -22.2, tx: 0, ty: 0, tz: -22.2,
     yaw: Math.PI, tyaw: Math.PI, pitch: 0, crouch: false,
     wIdx: 1, moving: false, walkPhase: 0,
-    hp: 100, dead: false, fallAng: 0, hitFlash: 0,
+    hp: MAX_HP, dead: false, fallAng: 0, hitFlash: 0,
     // Bot AI state
     botStrafeDir: 1, botStrafeTimer: 0, botFireCD: 0, botTargetX: 0, botTargetZ: -12
   };
@@ -1874,8 +1875,8 @@
     AudioFX.unlock();
     state.isBotDuel = true; state.mode = 'duel'; state.mySlot = 0; state.round = 1; state.firstTo = 5; state.winnerSlot = null;
     state.playersMeta = [
-      { slot:0, name: state.playerName, ready:true, hp:100, score:0, kills:0, headshots:0 },
-      { slot:1, name: `BOT (${DIFF_CFG[state.diff].name})`, ready:true, hp:100, score:0, kills:0, headshots:0 }
+      { slot:0, name: state.playerName, ready:true, hp:MAX_HP, score:0, kills:0, headshots:0 },
+      { slot:1, name: `BOT (${DIFF_CFG[state.diff].name})`, ready:true, hp:MAX_HP, score:0, kills:0, headshots:0 }
     ];
     el('duelNetBadge').textContent = '● VS BOT AI';
     updateLobbyUI();
@@ -1887,11 +1888,11 @@
     const mySpawn = SPAWNS[state.mySlot];
     const oppSpawn = SPAWNS[1 - state.mySlot];
     state.px = mySpawn.x; state.py = 0; state.pz = mySpawn.z; state.yaw = mySpawn.yaw; state.pitch = 0;
-    state.vx = state.vy = state.vz = 0; state.hp = 100;
+    state.vx = state.vy = state.vz = 0; state.hp = MAX_HP;
     state.ammo = WEAPONS.map(w => w.magSize); state.reloadTimer = 0; state.fireCD = 0; state.wIdx = 1;
     document.querySelectorAll('.weapon-slot').forEach((n,i)=>n.classList.toggle('active', i===1));
     opp.x = opp.tx = oppSpawn.x; opp.y = opp.ty = 0; opp.z = opp.tz = oppSpawn.z;
-    opp.yaw = opp.tyaw = oppSpawn.yaw; opp.hp = 100; opp.dead = false; opp.fallAng = 0; opp.crouch = false;
+    opp.yaw = opp.tyaw = oppSpawn.yaw; opp.hp = MAX_HP; opp.dead = false; opp.fallAng = 0; opp.crouch = false;
     opp.botTargetX = rand(-10, 10); opp.botTargetZ = rand(-17, -6); opp.botFireCD = 0.9;
     targets = []; tracers = []; particles = []; shells = []; floats.forEach(f=>f.node.remove()); floats=[];
 
@@ -1982,7 +1983,7 @@
     state.phase = 'playing'; state.timeLeft = mc.duration;
     state.score=0; state.kills=0; state.headshots=0; state.shots=0; state.hits=0;
     state.combo=1; state.bestCombo=1; state.comboTimer=0; state.reactionSum=0; state.reactionCount=0; state.lastCountBeep=0;
-    state.px=0; state.py=0; state.pz=14.0; state.vx=state.vy=state.vz=0; state.yaw=0; state.pitch=0.02; state.hp=100;
+    state.px=0; state.py=0; state.pz=14.0; state.vx=state.vy=state.vz=0; state.yaw=0; state.pitch=0.02; state.hp=MAX_HP;
     state.ammo=WEAPONS.map(w=>w.magSize); state.reloadTimer=0; state.fireCD=0.12; state.ads=0; state.adsWanted=false;
     state.wIdx = state.mode==='flick'?0:(state.mode==='armor'?2:1);
     document.querySelectorAll('.weapon-slot').forEach((n,i)=>n.classList.toggle('active',i===state.wIdx));
@@ -2417,7 +2418,7 @@
           oppNameTag.style.left = `${sx}px`; oppNameTag.style.top = `${sy}px`;
           const meta = state.playersMeta[1 - state.mySlot];
           oppNameLabel.textContent = meta ? meta.name : 'ĐỐI THỦ';
-          oppHpBar.style.width = `${clamp(opp.hp, 0, 100)}%`;
+          oppHpBar.style.width = `${clamp((opp.hp / MAX_HP) * 100, 0, 100)}%`;
         } else oppNameTag.style.display = 'none';
       } else {
         oppNameTag.style.display = 'none';
@@ -2491,11 +2492,12 @@
     // 4. HUD Updates
     if (inActive) {
       if (state.mode === 'duel') {
-        const hp = clamp(Math.round(state.hp), 0, 100);
+        const hp = clamp(Math.round(state.hp), 0, MAX_HP);
+        const hpPct = (hp / MAX_HP) * 100;
         el('hudHpVal').textContent = hp;
-        el('hudHpFill').style.width = `${hp}%`;
-        el('hudHpFill').className = `h-full transition-all duration-100 ${hp>50?'bg-emerald-400':hp>25?'bg-amber-400':'bg-red-500'}`;
-        el('hudHpVal').className = `text-2xl font-black mono-num leading-none ${hp>50?'text-emerald-400':hp>25?'text-amber-400':'text-red-400'}`;
+        el('hudHpFill').style.width = `${hpPct}%`;
+        el('hudHpFill').className = `h-full transition-all duration-100 ${hpPct>50?'bg-emerald-400':hpPct>25?'bg-amber-400':'bg-red-500'}`;
+        el('hudHpVal').className = `text-2xl font-black mono-num leading-none ${hpPct>50?'text-emerald-400':hpPct>25?'text-amber-400':'text-red-400'}`;
       } else {
         el('hudScore').textContent = state.score.toLocaleString('vi-VN');
         el('hudTimer').textContent = state.timeLeft.toFixed(1);
