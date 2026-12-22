@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>IRON RANGE v2.0 // FPS 1v1 & Luyện Aim</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%2314181b'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23f59e0b' stroke-width='3'/><circle cx='16' cy='16' r='2.5' fill='%23f59e0b'/></svg>" />
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -126,7 +126,125 @@
       background: rgba(217,119,6,0.26); border-color: #f59e0b;
     }
     input[type="range"].tactical-range { accent-color: #f59e0b; height: 4px; cursor: pointer; }
-    @media (max-width: 640px) { #hudWeapons { display: none; } }
+    html, body, #gameCanvas { touch-action: none; -webkit-tap-highlight-color: transparent; }
+    #overlayMenu { touch-action: pan-y; }
+    /* Mobile Touch Controls */
+    #mobileControls {
+      position: fixed; inset: 0; pointer-events: none; z-index: 16; touch-action: none;
+    }
+    .mob-cluster {
+      position: fixed; pointer-events: auto; touch-action: none;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .mob-left {
+      left: calc(12px + env(safe-area-inset-left));
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      align-items: center;
+    }
+    .mob-right {
+      right: calc(12px + env(safe-area-inset-right));
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      align-items: flex-end;
+    }
+    .mob-btn {
+      pointer-events: auto; touch-action: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(17, 21, 24, 0.56);
+      border: 1.5px solid rgba(235, 226, 200, 0.34);
+      color: #f5f2e9; font-weight: 800; letter-spacing: 0.04em;
+      border-radius: 10px;
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+    }
+    .mob-btn.active {
+      background: rgba(217, 119, 6, 0.62);
+      border-color: #fbbf24;
+      color: #fffbeb;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    }
+    .mob-dpad {
+      display: grid;
+      grid-template-columns: 56px 56px 56px;
+      grid-template-rows: 52px 52px 52px;
+      gap: 6px;
+      touch-action: none;
+    }
+    .mob-dpad .mob-btn {
+      font-size: 11px; line-height: 1.1; border-radius: 10px;
+    }
+    .mob-dpad .mob-arrow { font-size: 18px; line-height: 1; }
+    .mob-pill {
+      height: 36px; min-width: 78px; padding: 0 10px;
+      font-size: 11px; border-radius: 8px;
+    }
+    .mob-fire {
+      width: 86px; height: 86px; border-radius: 9999px;
+      background: rgba(220, 38, 38, 0.62);
+      border: 2.5px solid rgba(254, 202, 202, 0.78);
+      font-size: 14px; font-weight: 900;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    }
+    .mob-fire.active {
+      background: rgba(239, 68, 68, 0.90);
+      border-color: #fde68a;
+      transform: scale(0.95);
+    }
+    .mob-ads {
+      width: 66px; height: 66px; border-radius: 9999px;
+      font-size: 12px; font-weight: 900;
+    }
+    body.is-mobile #desktopKeyHints,
+    body.is-mobile #aimHint { display: none !important; }
+    body.is-mobile #hudHpBox {
+      position: fixed;
+      left: calc(10px + env(safe-area-inset-left));
+      top: calc(68px + env(safe-area-inset-top));
+      width: 148px; padding: 6px 10px;
+    }
+    body.is-mobile #hudAmmoWrap {
+      position: fixed;
+      right: calc(10px + env(safe-area-inset-right));
+      top: calc(68px + env(safe-area-inset-top));
+      bottom: auto;
+    }
+    body.is-mobile #hudAmmoCard {
+      min-width: 132px; padding: 6px 10px; gap: 8px;
+    }
+    body.is-mobile #hudWeaponName { font-size: 11px; }
+    body.is-mobile #hudWeaponType { font-size: 9px; }
+    body.is-mobile #hudAmmo { font-size: 22px; }
+    body.is-mobile #hudWeapons {
+      display: flex !important;
+      position: fixed;
+      left: 50%; transform: translateX(-50%);
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 17;
+    }
+    body.is-mobile #hudWeapons .weapon-slot {
+      padding: 5px 7px; font-size: 10px;
+    }
+    body.is-mobile #hudSoloTop, body.is-mobile #hudDuelTop {
+      top: calc(6px + env(safe-area-inset-top));
+      left: calc(6px + env(safe-area-inset-left));
+      right: calc(6px + env(safe-area-inset-right));
+    }
+    body.is-mobile #hudDuelTop > div:nth-child(2) { padding: 4px 10px; gap: 8px; }
+    body.is-mobile #duelP1Score, body.is-mobile #duelP2Score { font-size: 22px; }
+    body.is-mobile #duelP1Name, body.is-mobile #duelP2Name { max-width: 72px; font-size: 10px; }
+    @media (max-height: 460px) {
+      .mob-dpad { grid-template-columns: 48px 48px 48px; grid-template-rows: 44px 44px 44px; gap: 4px; }
+      .mob-fire { width: 74px; height: 74px; }
+      .mob-ads { width: 58px; height: 58px; }
+      .mob-pill { height: 32px; min-width: 68px; font-size: 10px; }
+      body.is-mobile #hudHpBox { top: calc(56px + env(safe-area-inset-top)); }
+      body.is-mobile #hudAmmoWrap { top: calc(56px + env(safe-area-inset-top)); }
+    }
+    @media (max-height: 600px) {
+      #overlayMenu { align-items: flex-start; padding: 10px; }
+    }
+    @media (max-width: 640px) {
+      body:not(.is-mobile) #hudWeapons { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -252,7 +370,7 @@
       <div id="aimHint" class="tactical-panel px-2.5 py-1 text-[11px] text-amber-200/95 hidden">
         Di chuột để xoay góc ngắm tự do • Click trái để bắn • <kbd class="px-1 bg-stone-800 border border-stone-600 text-[10px]">C</kbd> Ngồi núp sau chướng ngại vật
       </div>
-      <div class="tactical-panel px-2.5 py-1 text-[11px] text-stone-300 flex items-center gap-2.5">
+      <div id="desktopKeyHints" class="tactical-panel px-2.5 py-1 text-[11px] text-stone-300 flex items-center gap-2.5">
         <span><kbd class="px-1 bg-stone-800 border border-stone-600 text-[10px]">WASD</kbd> Đi</span>
         <span><kbd class="px-1 bg-stone-800 border border-stone-600 text-[10px]">SHIFT</kbd> Chạy</span>
         <span><kbd class="px-1 bg-stone-800 border border-stone-600 text-[10px]">C</kbd> Núp</span>
@@ -263,14 +381,14 @@
     </div>
 
     <!-- Bottom Right: Weapon & Ammo -->
-    <div class="absolute bottom-3 right-3 flex flex-col items-end gap-1.5">
+    <div id="hudAmmoWrap" class="absolute bottom-3 right-3 flex flex-col items-end gap-1.5">
       <div id="hudWeapons" class="flex items-center gap-1">
         <div data-w="0" class="weapon-slot tactical-panel px-2 py-1 text-[11px] text-stone-300 border border-stone-600/50"><span class="text-amber-400 font-bold mono-num">1</span> M9A3</div>
         <div data-w="1" class="weapon-slot tactical-panel px-2 py-1 text-[11px] text-stone-300 border border-stone-600/50 active"><span class="text-amber-400 font-bold mono-num">2</span> M4A1</div>
         <div data-w="2" class="weapon-slot tactical-panel px-2 py-1 text-[11px] text-stone-300 border border-stone-600/50"><span class="text-amber-400 font-bold mono-num">3</span> M870</div>
         <div data-w="3" class="weapon-slot tactical-panel px-2 py-1 text-[11px] text-stone-300 border border-stone-600/50"><span class="text-amber-400 font-bold mono-num">4</span> M24</div>
       </div>
-      <div class="tactical-panel px-4 py-2 rounded-sm flex items-center gap-4 min-w-[210px] justify-between">
+      <div id="hudAmmoCard" class="tactical-panel px-4 py-2 rounded-sm flex items-center gap-4 min-w-[210px] justify-between">
         <div>
           <div id="hudWeaponName" class="text-sm font-black tracking-wide text-stone-100">M4A1 SOPMOD</div>
           <div id="hudWeaponType" class="text-[10px] uppercase tracking-widest text-amber-400/90">AUTO • 5.56MM</div>
@@ -281,6 +399,40 @@
             <span class="text-sm text-stone-400">/ ∞</span>
           </div>
           <div id="hudReloadTip" class="text-[10px] text-amber-400 font-bold uppercase tracking-wider h-3.5"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (auto-shown only on touch/phone devices during play) -->
+    <div id="mobileControls" class="hidden">
+      <!-- Left thumb: Chạy nhanh, Ngồi & D-pad 4 hướng -->
+      <div class="mob-cluster mob-left">
+        <div class="flex gap-2">
+          <button id="mobSprint" type="button" class="mob-btn mob-pill">⚡ CHẠY</button>
+          <button id="mobCrouch" type="button" class="mob-btn mob-pill">⌄ NGỒI</button>
+        </div>
+        <div id="mobDpad" class="mob-dpad">
+          <div></div>
+          <button type="button" data-dir="up" class="mob-btn"><span class="mob-arrow">▲</span><span>LÊN</span></button>
+          <div></div>
+          <button type="button" data-dir="left" class="mob-btn"><span class="mob-arrow">◀</span><span>TRÁI</span></button>
+          <div></div>
+          <button type="button" data-dir="right" class="mob-btn"><span class="mob-arrow">▶</span><span>PHẢI</span></button>
+          <div></div>
+          <button type="button" data-dir="down" class="mob-btn"><span class="mob-arrow">▼</span><span>LÙI</span></button>
+          <div></div>
+        </div>
+      </div>
+
+      <!-- Right thumb: Nạp đạn, Nhảy, Nhắm, Bắn -->
+      <div class="mob-cluster mob-right">
+        <div class="flex gap-2">
+          <button id="mobReload" type="button" class="mob-btn mob-pill">↻ NẠP</button>
+          <button id="mobJump" type="button" class="mob-btn mob-pill">↑ NHẢY</button>
+        </div>
+        <div class="flex items-end gap-3">
+          <button id="mobAds" type="button" class="mob-btn mob-ads">◎<span class="text-[10px] mt-0.5">NHẮM</span></button>
+          <button id="mobFire" type="button" class="mob-btn mob-fire">BẮN</button>
         </div>
       </div>
     </div>
@@ -1281,6 +1433,7 @@
     canvas.style.cursor = 'crosshair';
     releaseLockSafe();
     hasMousePos = false; mouseInside = false;
+    if (typeof resetMobileInputs === 'function') resetMobileInputs();
   }
   function getPbKey(mode, diff) { return `ir_pb_${mode}_${diff}`; }
   function getPb(mode, diff) { return parseInt(storageGet(getPbKey(mode, diff), '0'), 10); }
@@ -1949,7 +2102,40 @@
     }
     return false;
   }
+  const isMobile = (() => {
+    try {
+      const coarse = window.matchMedia && (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(hover: none)').matches);
+      const uaMob = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+      return !!(coarse || uaMob || ('ontouchstart' in window && navigator.maxTouchPoints > 0));
+    } catch (_) { return false; }
+  })();
+  if (isMobile) document.body.classList.add('is-mobile');
+  const mobileControls = el('mobileControls');
+  const mobInput = { up:false, down:false, left:false, right:false, sprint:false, crouch:false, fire:false };
+  const mobDpadTouches = new Map();
+  let lookTouchId = null, lookLastX = 0, lookLastY = 0;
+
+  function updateDpadFromTouches() {
+    mobInput.up = mobInput.down = mobInput.left = mobInput.right = false;
+    for (const dirSet of mobDpadTouches.values()) {
+      for (const d of dirSet) mobInput[d] = true;
+    }
+    const dpad = el('mobDpad');
+    if (dpad) dpad.querySelectorAll('[data-dir]').forEach(btn => {
+      btn.classList.toggle('active', !!mobInput[btn.dataset.dir]);
+    });
+  }
+  function resetMobileInputs() {
+    mobInput.up = mobInput.down = mobInput.left = mobInput.right = false;
+    mobInput.fire = false;
+    mobDpadTouches.clear();
+    lookTouchId = null;
+    updateDpadFromTouches();
+    const bf = el('mobFire'); if (bf) bf.classList.remove('active');
+  }
+
   function requestLockSafe() {
+    if (isMobile) return;
     try { const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(()=>aimHint.classList.remove('hidden')); }
     catch (_) { aimHint.classList.remove('hidden'); }
   }
@@ -1959,11 +2145,11 @@
   document.addEventListener('pointerlockchange', () => {
     state.pointerLocked = document.pointerLockElement === canvas;
     hasMousePos = false; skipMouseEvents = 2;
-    if (state.phase === 'playing') aimHint.classList.toggle('hidden', state.pointerLocked);
+    if (state.phase === 'playing' && !isMobile) aimHint.classList.toggle('hidden', state.pointerLocked);
   });
   document.addEventListener('pointerlockerror', () => {
     state.pointerLocked = false;
-    if (state.phase === 'playing') aimHint.classList.remove('hidden');
+    if (state.phase === 'playing' && !isMobile) aimHint.classList.remove('hidden');
   });
 
   function syncPlayerName(newVal) {
@@ -2153,8 +2339,11 @@
     state.swayX=clamp(state.swayX-dx*0.0018,-0.045,0.045); state.swayY=clamp(state.swayY+dy*0.0018,-0.035,0.035);
   });
   document.addEventListener('mouseleave', ()=>{hasMousePos=false; mouseInside=false;});
-  window.addEventListener('blur', ()=>{hasMousePos=false; mouseInside=false; firingHeld=false; state.adsWanted=false;});
+  let lastTouchAt = 0;
+  window.addEventListener('blur', ()=>{hasMousePos=false; mouseInside=false; firingHeld=false; state.adsWanted=false; resetMobileInputs();});
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ firingHeld=false; state.adsWanted=false; resetMobileInputs(); }});
   canvas.addEventListener('mousedown', e => {
+    if (Date.now() - lastTouchAt < 500 || isMobile) return;
     if (state.phase!=='playing' && state.phase!=='countdown') return;
     AudioFX.unlock();
     if (!state.pointerLocked) { requestLockSafe(); lastMouseX=e.clientX; lastMouseY=e.clientY; hasMousePos=true; mouseInside=true; }
@@ -2164,6 +2353,114 @@
   window.addEventListener('mouseup', e => { if(e.button===0)firingHeld=false; if(e.button===2)state.adsWanted=false; });
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   window.addEventListener('wheel', e => { if(state.phase==='playing') switchWeapon((state.wIdx+(e.deltaY>0?1:-1)+WEAPONS.length)%WEAPONS.length); }, { passive:true });
+
+  // Multi-touch Canvas Aiming (separate finger from movement/fire buttons)
+  canvas.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now();
+    if (state.phase!=='playing' && state.phase!=='countdown') return;
+    AudioFX.unlock();
+    e.preventDefault();
+    if (lookTouchId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      lookTouchId = t.identifier; lookLastX = t.clientX; lookLastY = t.clientY;
+    }
+  }, { passive: false });
+  canvas.addEventListener('touchmove', e => {
+    lastTouchAt = Date.now();
+    if (state.phase!=='playing' && state.phase!=='countdown') return;
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === lookTouchId) {
+        const dx = clamp(t.clientX - lookLastX, -90, 90);
+        const dy = clamp(t.clientY - lookLastY, -90, 90);
+        lookLastX = t.clientX; lookLastY = t.clientY;
+        const scale = 0.0046 * state.sens * (state.ads>0.5 && WEAPONS[state.wIdx].scope ? 0.34 : (state.ads>0.5 ? 0.62 : 1.0));
+        state.yaw -= dx * scale;
+        state.pitch = clamp(state.pitch - dy * scale, -1.35, 1.35);
+        state.swayX = clamp(state.swayX - dx * 0.0018, -0.045, 0.045);
+        state.swayY = clamp(state.swayY + dy * 0.0018, -0.035, 0.035);
+      }
+    }
+  }, { passive: false });
+  const endLookTouch = e => {
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === lookTouchId) lookTouchId = null;
+    }
+  };
+  canvas.addEventListener('touchend', endLookTouch, { passive: true });
+  canvas.addEventListener('touchcancel', endLookTouch, { passive: true });
+
+  // Mobile D-Pad (supports sliding diagonally between LÊN / LÙI / TRÁI / PHẢI)
+  const dpadEl = el('mobDpad');
+  function resolveDpadDirs(x, y) {
+    const dirs = new Set();
+    if (!dpadEl) return dirs;
+    const rect = dpadEl.getBoundingClientRect();
+    const cx = rect.left + rect.width * 0.5;
+    const cy = rect.top + rect.height * 0.5;
+    const dx = x - cx, dy = y - cy;
+    const dead = 14;
+    if (dy < -dead) dirs.add('up');
+    if (dy > dead) dirs.add('down');
+    if (dx < -dead) dirs.add('left');
+    if (dx > dead) dirs.add('right');
+    return dirs;
+  }
+  if (dpadEl) {
+    const handleDpad = e => {
+      lastTouchAt = Date.now();
+      e.preventDefault(); AudioFX.unlock();
+      for (let i = 0; i < e.changedTouches.length; i++) {
+        const t = e.changedTouches[i];
+        mobDpadTouches.set(t.identifier, resolveDpadDirs(t.clientX, t.clientY));
+      }
+      updateDpadFromTouches();
+    };
+    const clearDpad = e => {
+      for (let i = 0; i < e.changedTouches.length; i++) mobDpadTouches.delete(e.changedTouches[i].identifier);
+      updateDpadFromTouches();
+    };
+    dpadEl.addEventListener('touchstart', handleDpad, { passive: false });
+    dpadEl.addEventListener('touchmove', handleDpad, { passive: false });
+    dpadEl.addEventListener('touchend', clearDpad, { passive: true });
+    dpadEl.addEventListener('touchcancel', clearDpad, { passive: true });
+  }
+
+  // Mobile Action Buttons: Chạy nhanh, Ngồi, Nhắm, Bắn, Nạp, Nhảy
+  const mobSprintBtn = el('mobSprint'), mobCrouchBtn = el('mobCrouch'), mobAdsBtn = el('mobAds'), mobFireBtn = el('mobFire');
+  const mobReloadBtn = el('mobReload'), mobJumpBtn = el('mobJump');
+  if (mobSprintBtn) mobSprintBtn.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock();
+    mobInput.sprint = !mobInput.sprint;
+    if (mobInput.sprint) mobInput.crouch = false;
+  }, { passive: false });
+  if (mobCrouchBtn) mobCrouchBtn.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock();
+    mobInput.crouch = !mobInput.crouch;
+    if (mobInput.crouch) mobInput.sprint = false;
+  }, { passive: false });
+  if (mobAdsBtn) mobAdsBtn.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock();
+    state.adsWanted = !state.adsWanted;
+  }, { passive: false });
+  if (mobFireBtn) {
+    mobFireBtn.addEventListener('touchstart', e => {
+      lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock();
+      mobInput.fire = true; mobFireBtn.classList.add('active');
+      fireWeapon();
+    }, { passive: false });
+    const stopFire = () => { mobInput.fire = false; mobFireBtn.classList.remove('active'); };
+    mobFireBtn.addEventListener('touchend', stopFire, { passive: true });
+    mobFireBtn.addEventListener('touchcancel', stopFire, { passive: true });
+  }
+  if (mobReloadBtn) mobReloadBtn.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock(); startReload();
+  }, { passive: false });
+  if (mobJumpBtn) mobJumpBtn.addEventListener('touchstart', e => {
+    lastTouchAt = Date.now(); e.preventDefault(); AudioFX.unlock();
+    if (state.onGround && (state.phase==='playing' || state.phase==='countdown')) { state.vy = 6.2; state.onGround = false; }
+  }, { passive: false });
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2268,7 +2565,7 @@
     if (keys.ArrowRight) state.yaw -= turnSpd;
     if (keys.ArrowUp) state.pitch = clamp(state.pitch+turnSpd*0.7,-1.35,1.35);
     if (keys.ArrowDown) state.pitch = clamp(state.pitch-turnSpd*0.7,-1.35,1.35);
-    if (!state.pointerLocked && mouseInside && hasMousePos) {
+    if (!isMobile && !state.pointerLocked && mouseInside && hasMousePos) {
       const vw=Math.max(1,window.innerWidth), ep=Math.max(28,vw*0.06);
       if (lastMouseX<ep) state.yaw += ((ep-lastMouseX)/ep)*2.1*state.sens*dt;
       else if (lastMouseX>vw-ep) state.yaw -= ((lastMouseX-(vw-ep))/ep)*2.1*state.sens*dt;
@@ -2278,14 +2575,15 @@
     if (state.recoilPitchBuf > 0) { const a=state.recoilPitchBuf*Math.min(1,dt*18); state.pitch=clamp(state.pitch+a,-1.35,1.35); state.recoilPitchBuf-=a; }
     if (Math.abs(state.recoilYawBuf)>0.0001) { const a=state.recoilYawBuf*Math.min(1,dt*18); state.yaw+=a; state.recoilYawBuf-=a; }
 
-    // Movement & Crouch cover
+    // Movement & Crouch cover (keyboard + mobile touch controls)
     const w = WEAPONS[state.wIdx];
-    state.crouching = !!(keys.KeyC || keys.ControlLeft);
+    state.crouching = !!(keys.KeyC || keys.ControlLeft || mobInput.crouch);
     state.eyeHeight = lerp(state.eyeHeight, state.crouching?1.08:1.68, Math.min(1,dt*12));
     let inF=0, inR=0;
-    if (keys.KeyW)inF++; if(keys.KeyS)inF--; if(keys.KeyD)inR++; if(keys.KeyA)inR--;
+    if (keys.KeyW || mobInput.up)inF++; if(keys.KeyS || mobInput.down)inF--;
+    if(keys.KeyD || mobInput.right)inR++; if(keys.KeyA || mobInput.left)inR--;
     const mag=Math.hypot(inF,inR); if(mag>0){inF/=mag;inR/=mag;}
-    const sprinting=!!(keys.ShiftLeft||keys.ShiftRight)&&!state.adsWanted&&!state.crouching&&inF>0;
+    const sprinting=!!(keys.ShiftLeft||keys.ShiftRight||mobInput.sprint)&&!state.adsWanted&&!state.crouching&&inF>0;
     const maxSpd=(sprinting?8.2:(state.crouching?3.2:(state.ads>0.3?3.6:5.8)))*w.moveSpeedMult;
     const sy=Math.sin(state.yaw), cy=Math.cos(state.yaw);
     state.vx=lerp(state.vx,(-sy*inF+cy*inR)*maxSpd,Math.min(1,dt*(state.onGround?14:4.5)));
@@ -2300,7 +2598,7 @@
     if (state.fireCD>0) state.fireCD-=dt;
     if (state.swapTimer>0) state.swapTimer=Math.max(0,state.swapTimer-dt);
     if (state.reloadTimer>0) { state.reloadTimer-=dt; if(state.reloadTimer<=0){state.reloadTimer=0;state.ammo[state.wIdx]=w.magSize;AudioFX.reloadEnd();} }
-    if (firingHeld && w.auto && state.phase==='playing') fireWeapon();
+    if ((firingHeld || mobInput.fire) && w.auto && state.phase==='playing') fireWeapon();
     state.ads = lerp(state.ads, (state.adsWanted&&state.reloadTimer<=0&&state.swapTimer<=0)?1:0, Math.min(1,dt*13));
     state.recoilKick = lerp(state.recoilKick,0,Math.min(1,dt*14));
     state.moveCycle = Math.max(0,state.moveCycle-dt*(w.id==='m870'?2.1:(w.id==='m24'?1.55:8.5)));
@@ -2490,6 +2788,14 @@
     }
 
     // 4. HUD Updates
+    if (mobileControls) {
+      mobileControls.classList.toggle('hidden', !(isMobile && inActive));
+      if (isMobile && inActive) {
+        if (mobSprintBtn) mobSprintBtn.classList.toggle('active', mobInput.sprint);
+        if (mobCrouchBtn) mobCrouchBtn.classList.toggle('active', mobInput.crouch);
+        if (mobAdsBtn) mobAdsBtn.classList.toggle('active', state.adsWanted);
+      }
+    }
     if (inActive) {
       if (state.mode === 'duel') {
         const hp = clamp(Math.round(state.hp), 0, MAX_HP);
