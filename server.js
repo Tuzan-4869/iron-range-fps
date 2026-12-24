@@ -12,6 +12,7 @@ const FIRST_TO_WINS = 5;
 const MAX_HP = 500;
 const MAX_MEDKITS = 2;
 const HEAL_AMOUNT = 150;
+const BUY_PHASE_SECONDS = 15;
 
 // ============================================================================
 // MINIMAL ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -147,7 +148,7 @@ function startCountdown(room, isNextRound = false) {
     }
   }
   broadcastState(room);
-  broadcastRoom(room, { type: 'countdown', seconds: 3, round: room.round });
+  broadcastRoom(room, { type: 'countdown', seconds: BUY_PHASE_SECONDS, round: room.round });
   room.countdownTimer = setTimeout(() => {
     room.countdownTimer = null;
     if (!room.slots[0] || !room.slots[1]) {
@@ -158,7 +159,7 @@ function startCountdown(room, isNextRound = false) {
     room.status = 'playing';
     broadcastState(room);
     broadcastRoom(room, { type: 'round_start', round: room.round });
-  }, 3000);
+  }, BUY_PHASE_SECONDS * 1000);
 }
 
 function handleMessage(room, client, msg) {
@@ -206,7 +207,7 @@ function handleMessage(room, client, msg) {
       break;
     }
     case 'fire': {
-      if (!opp) return;
+      if (!opp || room.status !== 'playing') return;
       sendJson(opp, {
         type: 'opp_fire',
         wIdx: Math.max(0, Math.min(6, parseInt(msg.wIdx, 10) || 0)),

@@ -379,6 +379,14 @@
       <button id="btnPauseDuel" class="tactical-btn tactical-panel px-3 py-2 text-xs font-bold text-stone-200 hover:border-amber-400">II MENU</button>
     </div>
 
+    <!-- Buy-Phase Countdown Banner (shown during 15s spawn barrier phase) -->
+    <div id="buyPhaseBar" class="fixed top-20 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-auto">
+      <div class="tactical-panel px-4 py-2 border border-sky-400/75 bg-sky-950/75 rounded-sm flex items-center gap-3 shadow-xl">
+        <span class="text-xs font-black tracking-wider text-sky-200 uppercase">🛡️ VÙNG AN TOÀN • CÒN <strong id="buyPhaseSec" class="text-amber-300 text-base mono-num">15s</strong></span>
+        <button id="btnBuyPhaseShop" type="button" class="tactical-btn px-3 py-1 bg-amber-500 hover:bg-amber-400 text-stone-950 text-[11px] font-black uppercase rounded-sm">🛒 CHỌN SÚNG (B)</button>
+      </div>
+    </div>
+
     <!-- Killfeed -->
     <div id="killFeed" class="fixed top-20 right-3 flex flex-col items-end gap-1 pointer-events-none"></div>
 
@@ -718,7 +726,10 @@
       <div class="p-5 space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div class="text-[11px] font-bold tracking-[0.24em] text-amber-400 uppercase">🛒 CỬA HÀNG VŨ KHÍ • TỔNG KHO 7 SÚNG</div>
+            <div class="text-[11px] font-bold tracking-[0.24em] text-amber-400 uppercase flex items-center flex-wrap gap-2">
+              <span>🛒 CỬA HÀNG VŨ KHÍ • TỔNG KHO 7 SÚNG</span>
+              <span id="shopBuyTimer" class="hidden px-2 py-0.5 text-[10px] font-black bg-sky-500/20 border border-sky-400/70 text-sky-200 rounded-sm mono-num">🛡️ 15s</span>
+            </div>
             <h2 class="text-2xl font-black tracking-tight text-stone-50 mt-0.5">CHỌN TRANG BỊ RA TRẬN</h2>
             <p class="text-xs text-stone-400 mt-0.5">Chọn <strong class="text-amber-300">2 súng lớn</strong> (ô 1 & 2) và <strong class="text-sky-300">1 súng lục</strong> (ô 3). Mỗi ván đều tặng kèm <strong class="text-emerald-300">2 bình máu (Q)</strong>!</p>
           </div>
@@ -1164,6 +1175,20 @@
       }
       speckle(ctx,s,220,0.12);
     }),
+    barrierBlue: makeCanvasTex(128, (ctx,s) => {
+      ctx.clearRect(0,0,s,s);
+      ctx.fillStyle='rgba(56,189,248,0.22)'; ctx.fillRect(0,0,s,s);
+      ctx.strokeStyle='rgba(186,230,253,0.72)'; ctx.lineWidth=3;
+      for (let i=0;i<=s;i+=32){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,s); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(s,i); ctx.stroke(); }
+      ctx.strokeStyle='rgba(14,165,233,0.92)'; ctx.lineWidth=6; ctx.strokeRect(2,2,s-4,s-4);
+    }),
+    barrierRed: makeCanvasTex(128, (ctx,s) => {
+      ctx.clearRect(0,0,s,s);
+      ctx.fillStyle='rgba(248,113,113,0.22)'; ctx.fillRect(0,0,s,s);
+      ctx.strokeStyle='rgba(254,202,202,0.72)'; ctx.lineWidth=3;
+      for (let i=0;i<=s;i+=32){ ctx.beginPath(); ctx.moveTo(i,0); ctx.lineTo(i,s); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0,i); ctx.lineTo(s,i); ctx.stroke(); }
+      ctx.strokeStyle='rgba(239,68,68,0.92)'; ctx.lineWidth=6; ctx.strokeRect(2,2,s-4,s-4);
+    }),
     targetBody: makeCanvasTex(256, (ctx,s) => {
       ctx.fillStyle='#c9a672'; ctx.fillRect(0,0,s,s);
       ctx.strokeStyle='#5c4628'; ctx.lineWidth=8; ctx.strokeRect(4,4,s-8,s-8);
@@ -1261,10 +1286,28 @@
   // 7. EXPANDED SYMMETRICAL KILLHOUSE & FOREST COMPOUND (72m × 78m — >3x larger!)
   // =========================================================================
   const ARENA = { minX: -36, maxX: 36, minZ: -44, maxZ: 34 };
+  const BUY_PHASE_SECONDS = 15;
   const SPAWNS = [
     { x: 0, y: 0, z: 29.2, yaw: 0 },        // P1 South (faces -Z)
     { x: 0, y: 0, z: -39.2, yaw: Math.PI }  // P2 North (faces +Z)
   ];
+  const SPAWN_ZONES = [
+    { minX: -6.8, maxX: 6.8, minZ: 25.4,  maxZ: 33.4,  h: 4.6 }, // P1 Blue Safe Zone
+    { minX: -6.8, maxX: 6.8, minZ: -43.4, maxZ: -35.4, h: 4.6 }  // P2 Red Safe Zone
+  ];
+  const spawnBarrierMeshes = SPAWN_ZONES.map((z, idx) => {
+    const b = new MeshBuilder();
+    const w = z.maxX - z.minX, d = z.maxZ - z.minZ, h = z.h;
+    const cx = (z.minX + z.maxX) / 2, cz = (z.minZ + z.maxZ) / 2;
+    // 4 translucent vertical holographic walls forming a rectangular safe room
+    b.addQuad([z.minX,0,z.minZ],[z.maxX,0,z.minZ],[z.maxX,h,z.minZ],[z.minX,h,z.minZ],[0,0,-1],0,0,w/2,h/2,[1,1,1]);
+    b.addQuad([z.maxX,0,z.maxZ],[z.minX,0,z.maxZ],[z.minX,h,z.maxZ],[z.maxX,h,z.maxZ],[0,0,1],0,0,w/2,h/2,[1,1,1]);
+    b.addQuad([z.minX,0,z.maxZ],[z.minX,0,z.minZ],[z.minX,h,z.minZ],[z.minX,h,z.maxZ],[-1,0,0],0,0,d/2,h/2,[1,1,1]);
+    b.addQuad([z.maxX,0,z.minZ],[z.maxX,0,z.maxZ],[z.maxX,h,z.maxZ],[z.maxX,h,z.minZ],[1,0,0],0,0,d/2,h/2,[1,1,1]);
+    // Soft glowing floor border frame
+    b.addQuad([z.minX,0.03,z.maxZ],[z.maxX,0.03,z.maxZ],[z.maxX,0.03,z.minZ],[z.minX,0.03,z.minZ],[0,1,0],0,0,w/2,d/2,[1,1,1]);
+    return b.build(idx === 0 ? TEX.barrierBlue : TEX.barrierRed, 0);
+  });
   const colliders = [];
   const arenaMeshes = [];
 
@@ -1774,18 +1817,20 @@
           bcPeerReady = !!m.ready; bcEmitState();
           if (state.myReady && bcPeerReady && (bcStatus === 'ready_check' || bcStatus === 'match_over')) {
             bcStatus = 'countdown'; bcScores=[0,0]; bcKills=[0,0]; bcHs=[0,0]; bcRound=1; state.winnerSlot=null;
-            handleNetMsg({ type: 'countdown', seconds: 3, round: 1 });
-            setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, 3000);
+            handleNetMsg({ type: 'countdown', seconds: BUY_PHASE_SECONDS, round: 1 });
+            setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, BUY_PHASE_SECONDS * 1000);
           }
         } else if (m.type === 'bc_start') {
           bcStatus = 'countdown'; bcScores=[0,0]; bcKills=[0,0]; bcHs=[0,0]; bcRound=1; state.winnerSlot=null;
-          handleNetMsg({ type: 'countdown', seconds: 3, round: 1 });
-          setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, 3000);
+          handleNetMsg({ type: 'countdown', seconds: BUY_PHASE_SECONDS, round: 1 });
+          setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, BUY_PHASE_SECONDS * 1000);
         } else if (m.type === 'state') {
           handleNetMsg({ type: 'opp_state', ...m });
         } else if (m.type === 'fire') {
+          if (bcStatus !== 'playing') return;
           handleNetMsg({ type: 'opp_fire', ...m });
         } else if (m.type === 'hit') {
+          if (bcStatus !== 'playing') return;
           // Victim processes incoming hit in 2-tab BroadcastChannel mode
           const dmg = Math.max(1, Math.min(260, Math.round(Number(m.dmg) || 0)));
           state.hp = Math.max(0, state.hp - dmg);
@@ -1834,8 +1879,8 @@
         setTimeout(() => {
           if (bcPeerId) {
             bcRound++; bcStatus = 'countdown';
-            handleNetMsg({ type: 'countdown', seconds: 3, round: bcRound });
-            setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: bcRound }); }, 3000);
+            handleNetMsg({ type: 'countdown', seconds: BUY_PHASE_SECONDS, round: bcRound });
+            setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: bcRound }); }, BUY_PHASE_SECONDS * 1000);
           }
         }, 2600);
       }
@@ -1859,8 +1904,8 @@
         if (mode === 'bc' && state.myReady && bcPeerReady && (bcStatus === 'ready_check' || bcStatus === 'match_over')) {
           send({ type: 'bc_start' });
           bcStatus = 'countdown'; bcScores=[0,0]; bcKills=[0,0]; bcHs=[0,0]; bcRound=1; state.winnerSlot=null;
-          handleNetMsg({ type: 'countdown', seconds: 3, round: 1 });
-          setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, 3000);
+          handleNetMsg({ type: 'countdown', seconds: BUY_PHASE_SECONDS, round: 1 });
+          setTimeout(() => { bcStatus = 'playing'; bcEmitState(); handleNetMsg({ type: 'round_start', round: 1 }); }, BUY_PHASE_SECONDS * 1000);
         }
       }
     };
@@ -1953,10 +1998,11 @@
         state.isBotDuel = false;
         state.mode = 'duel';
         state.round = msg.round || 1;
-        beginDuelRound(true, msg.seconds || 3);
+        beginDuelRound(true, msg.seconds || BUY_PHASE_SECONDS);
         break;
       case 'round_start':
         state.phase = 'playing';
+        if (el('buyPhaseBar')) el('buyPhaseBar').classList.add('hidden');
         closeShop();
         showBanner('CHIẾN!', 0.85);
         AudioFX.beep(true);
@@ -2080,6 +2126,21 @@
   function castShotRay(ox,oy,oz,dx,dy,dz) {
     let bestDist = 110, hitType = 'none', hitTarget = null, isHead = false;
     if (dy < -1e-5) { const tf = -oy/dy; if (tf > 0 && tf < bestDist) { bestDist = tf; hitType = 'floor'; } }
+    if (state.mode === 'duel' && state.phase === 'countdown') {
+      for (let i=0;i<SPAWN_ZONES.length;i++) {
+        const z = SPAWN_ZONES[i];
+        const walls = [
+          { minX:z.minX, maxX:z.maxX, minY:0, maxY:z.h, minZ:z.minZ-0.05, maxZ:z.minZ+0.05 },
+          { minX:z.minX, maxX:z.maxX, minY:0, maxY:z.h, minZ:z.maxZ-0.05, maxZ:z.maxZ+0.05 },
+          { minX:z.minX-0.05, maxX:z.minX+0.05, minY:0, maxY:z.h, minZ:z.minZ, maxZ:z.maxZ },
+          { minX:z.maxX-0.05, maxX:z.maxX+0.05, minY:0, maxY:z.h, minZ:z.minZ, maxZ:z.maxZ }
+        ];
+        for (let k=0;k<walls.length;k++) {
+          const d = rayAABB(ox,oy,oz,dx,dy,dz,walls[k]);
+          if (d > 0 && d < bestDist) { bestDist = d; hitType = 'wall'; }
+        }
+      }
+    }
     for (let i=0;i<colliders.length;i++) {
       const d = rayAABB(ox,oy,oz,dx,dy,dz,colliders[i]);
       if (d > 0 && d < bestDist) { bestDist = d; hitType = 'wall'; }
@@ -2143,6 +2204,13 @@
 
   function fireWeapon() {
     const w = WEAPONS[state.wIdx];
+    if (state.phase === 'countdown') {
+      if (state.fireCD <= 0) {
+        state.fireCD = 0.45;
+        showBanner(`🛡️ VÙNG AN TOÀN • CÒN ${Math.max(1, Math.ceil(state.countdownSec))}s`, 0.9);
+      }
+      return;
+    }
     if (state.phase !== 'playing' || state.fireCD > 0 || state.swapTimer > 0 || state.reloadTimer > 0) return;
     if (state.ammo[state.wIdx] <= 0) { AudioFX.dryFire(); startReload(); return; }
     state.ammo[state.wIdx]--; state.shots++; state.fireCD = w.fireRate;
@@ -2374,7 +2442,7 @@
       showBanner(winnerSlot === 0 ? 'BẠN THẮNG HIỆP!' : 'BOT THẮNG HIỆP!', 2.0);
       setTimeout(() => {
         if (state.isBotDuel && state.phase === 'round_over') {
-          state.round++; beginDuelRound(true, 3);
+          state.round++; beginDuelRound(true, BUY_PHASE_SECONDS);
         }
       }, 2200);
     }
@@ -2388,10 +2456,10 @@
     ];
     el('duelNetBadge').textContent = '● VS BOT AI';
     updateLobbyUI();
-    beginDuelRound(true, 3);
+    beginDuelRound(true, BUY_PHASE_SECONDS);
   }
 
-  function beginDuelRound(useCountdown, secs = 3) {
+  function beginDuelRound(useCountdown, secs = BUY_PHASE_SECONDS) {
     AudioFX.unlock();
     const mySpawn = SPAWNS[state.mySlot];
     const oppSpawn = SPAWNS[1 - state.mySlot];
@@ -2412,20 +2480,27 @@
     el('hudDuelTop').classList.remove('hidden');
     el('hudHpBox').classList.remove('hidden');
     el('duelRoundLbl').textContent = `HIỆP ${state.round}`;
-    crosshair.style.opacity = '1';
-    canvas.style.cursor = 'none';
-    hasMousePos = false; skipMouseEvents = 2;
-    requestLockSafe();
-    if (!state.pointerLocked) aimHint.classList.remove('hidden');
+    crosshair.style.opacity = state.shopOpen ? '0' : '1';
+    if (!state.shopOpen) {
+      canvas.style.cursor = 'none';
+      hasMousePos = false; skipMouseEvents = 2;
+      requestLockSafe();
+      if (!state.pointerLocked) aimHint.classList.remove('hidden');
+    } else {
+      canvas.style.cursor = 'default';
+    }
 
     if (useCountdown) {
       state.phase = 'countdown';
       state.countdownSec = secs;
       state.countdownTick = secs;
-      showBanner(`HIỆP ${state.round} • ${secs}`, 1.1);
+      if (el('buyPhaseBar')) el('buyPhaseBar').classList.remove('hidden');
+      if (el('buyPhaseSec')) el('buyPhaseSec').textContent = `${Math.ceil(secs)}s`;
+      showBanner(`HIỆP ${state.round} • ${Math.ceil(secs)}s CHỌN SÚNG [B]`, 2.2);
       AudioFX.beep(false);
     } else {
       state.phase = 'playing';
+      if (el('buyPhaseBar')) el('buyPhaseBar').classList.add('hidden');
       showBanner('CHIẾN!', 0.85);
     }
   }
@@ -2452,6 +2527,10 @@
   function collidesPlayer(nx, nz, py) {
     const r = 0.42;
     if (nx < ARENA.minX+r || nx > ARENA.maxX-r || nz < ARENA.minZ+r || nz > ARENA.maxZ-r) return true;
+    if (state.mode === 'duel' && state.phase === 'countdown') {
+      const z = SPAWN_ZONES[state.mySlot] || SPAWN_ZONES[0];
+      if (nx < z.minX + r || nx > z.maxX - r || nz < z.minZ + r || nz > z.maxZ - r) return true;
+    }
     for (let i=0;i<colliders.length;i++) {
       const b = colliders[i];
       if (py + 1.75 <= b.minY || py + 0.18 >= b.maxY) continue;
@@ -2639,6 +2718,7 @@
   if (el('btnOpenShopStart')) el('btnOpenShopStart').addEventListener('click', openShop);
   if (el('btnOpenShopLobby')) el('btnOpenShopLobby').addEventListener('click', openShop);
   if (el('btnHudShop')) el('btnHudShop').addEventListener('click', () => { if (state.shopOpen) closeShop(); else openShop(); });
+  if (el('btnBuyPhaseShop')) el('btnBuyPhaseShop').addEventListener('click', () => { if (state.shopOpen) closeShop(); else openShop(); });
   if (el('btnCloseShopTop')) el('btnCloseShopTop').addEventListener('click', closeShop);
   if (el('btnConfirmShop')) el('btnConfirmShop').addEventListener('click', closeShop);
   if (el('btnUseMedkit')) el('btnUseMedkit').addEventListener('click', useMedkit);
@@ -2926,35 +3006,43 @@
 
     if (state.phase === 'countdown') {
       state.countdownSec -= dt;
-      const tick = Math.ceil(state.countdownSec);
+      const tick = Math.max(0, Math.ceil(state.countdownSec));
+      if (el('buyPhaseSec')) el('buyPhaseSec').textContent = `${Math.max(1, tick)}s`;
       if (tick > 0 && tick !== state.countdownTick) {
         state.countdownTick = tick;
-        showBanner(`HIỆP ${state.round} • ${tick}`, 0.95);
-        AudioFX.beep(false);
+        if (tick === BUY_PHASE_SECONDS || tick === 10 || tick <= 5) {
+          showBanner(tick <= 5 ? `BẮT ĐẦU SAU ${tick}...` : `HIỆP ${state.round} • ${tick}s CHỌN SÚNG [B]`, 0.95);
+          if (tick <= 5) AudioFX.beep(false);
+        }
       }
       if (state.countdownSec <= 0 && state.isBotDuel) {
-        state.phase = 'playing'; showBanner('CHIẾN!', 0.85); AudioFX.beep(true);
+        state.phase = 'playing';
+        if (el('buyPhaseBar')) el('buyPhaseBar').classList.add('hidden');
+        closeShop();
+        showBanner('CHIẾN!', 0.85);
+        AudioFX.beep(true);
       }
-      return;
     }
-    if (state.phase !== 'playing' && state.phase !== 'round_over') return;
+    if (state.phase !== 'playing' && state.phase !== 'countdown' && state.phase !== 'round_over') return;
 
-    if (state.mode !== 'duel') {
+    if (state.mode !== 'duel' && state.phase === 'playing') {
       state.timeLeft -= dt;
       if (state.timeLeft<=5 && state.timeLeft>0) { const s=Math.ceil(state.timeLeft); if(s!==state.lastCountBeep){state.lastCountBeep=s;AudioFX.beep(false);} }
       if (state.timeLeft <= 0) { state.timeLeft=0; finishSolo(); return; }
     }
 
     // Arrow key look + gentle edge pan when unlocked
-    const turnSpd = 2.1 * dt;
-    if (keys.ArrowLeft) state.yaw += turnSpd;
-    if (keys.ArrowRight) state.yaw -= turnSpd;
-    if (keys.ArrowUp) state.pitch = clamp(state.pitch+turnSpd*0.7,-1.35,1.35);
-    if (keys.ArrowDown) state.pitch = clamp(state.pitch-turnSpd*0.7,-1.35,1.35);
-    if (!isMobile && !state.pointerLocked && mouseInside && hasMousePos) {
-      const vw=Math.max(1,window.innerWidth), ep=Math.max(28,vw*0.06);
-      if (lastMouseX<ep) state.yaw += ((ep-lastMouseX)/ep)*2.1*state.sens*dt;
-      else if (lastMouseX>vw-ep) state.yaw -= ((lastMouseX-(vw-ep))/ep)*2.1*state.sens*dt;
+    if (!state.shopOpen) {
+      const turnSpd = 2.1 * dt;
+      if (keys.ArrowLeft) state.yaw += turnSpd;
+      if (keys.ArrowRight) state.yaw -= turnSpd;
+      if (keys.ArrowUp) state.pitch = clamp(state.pitch+turnSpd*0.7,-1.35,1.35);
+      if (keys.ArrowDown) state.pitch = clamp(state.pitch-turnSpd*0.7,-1.35,1.35);
+      if (!isMobile && !state.pointerLocked && mouseInside && hasMousePos) {
+        const vw=Math.max(1,window.innerWidth), ep=Math.max(28,vw*0.06);
+        if (lastMouseX<ep) state.yaw += ((ep-lastMouseX)/ep)*2.1*state.sens*dt;
+        else if (lastMouseX>vw-ep) state.yaw -= ((lastMouseX-(vw-ep))/ep)*2.1*state.sens*dt;
+      }
     }
 
     // Recoil recovery
@@ -2963,13 +3051,15 @@
 
     // Movement & Crouch cover (keyboard + mobile touch controls)
     const w = WEAPONS[state.wIdx];
-    state.crouching = !!(keys.KeyC || keys.ControlLeft || mobInput.crouch);
+    state.crouching = !state.shopOpen && !!(keys.KeyC || keys.ControlLeft || mobInput.crouch);
     state.eyeHeight = lerp(state.eyeHeight, state.crouching?1.08:1.68, Math.min(1,dt*12));
     let inF=0, inR=0;
-    if (keys.KeyW || mobInput.up)inF++; if(keys.KeyS || mobInput.down)inF--;
-    if(keys.KeyD || mobInput.right)inR++; if(keys.KeyA || mobInput.left)inR--;
+    if (!state.shopOpen) {
+      if (keys.KeyW || mobInput.up)inF++; if(keys.KeyS || mobInput.down)inF--;
+      if(keys.KeyD || mobInput.right)inR++; if(keys.KeyA || mobInput.left)inR--;
+    }
     const mag=Math.hypot(inF,inR); if(mag>0){inF/=mag;inR/=mag;}
-    const sprinting=!!(keys.ShiftLeft||keys.ShiftRight||mobInput.sprint)&&!state.adsWanted&&!state.crouching&&inF>0;
+    const sprinting=!state.shopOpen&&!!(keys.ShiftLeft||keys.ShiftRight||mobInput.sprint)&&!state.adsWanted&&!state.crouching&&inF>0;
     const maxSpd=(sprinting?8.2:(state.crouching?3.2:(state.ads>0.3?3.6:5.8)))*w.moveSpeedMult;
     const sy=Math.sin(state.yaw), cy=Math.cos(state.yaw);
     state.vx=lerp(state.vx,(-sy*inF+cy*inR)*maxSpd,Math.min(1,dt*(state.onGround?14:4.5)));
@@ -3152,6 +3242,34 @@
       bindAndDraw(unitCubeMesh,modelMat,s.isShotgun?[0.85,0.16,0.12]:[0.95,0.78,0.34],0.8,0.15);
     }
     gl.enable(gl.CULL_FACE);
+
+    // 2b. Spawn Safe-Zone Holographic Barriers (15s Buy Phase)
+    const inBuyPhase = (state.mode === 'duel' && state.phase === 'countdown');
+    if (inBuyPhase) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      M4.identity(modelMat);
+      const pulse = 0.78 + Math.sin(performance.now() * 0.006) * 0.16;
+      bindAndDraw(spawnBarrierMeshes[0], modelMat, [pulse, 1.0, 1.0], 0, 1);
+      bindAndDraw(spawnBarrierMeshes[1], modelMat, [1.0, pulse, pulse], 0, 1);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.enable(gl.CULL_FACE);
+    }
+    const buyBar = el('buyPhaseBar');
+    if (buyBar) {
+      buyBar.classList.toggle('hidden', !inBuyPhase || state.shopOpen);
+      if (inBuyPhase && el('buyPhaseSec')) {
+        el('buyPhaseSec').textContent = `${Math.max(1, Math.ceil(state.countdownSec))}s`;
+      }
+    }
+    const shopTimer = el('shopBuyTimer');
+    if (shopTimer) {
+      shopTimer.classList.toggle('hidden', !inBuyPhase);
+      if (inBuyPhase) shopTimer.textContent = `🛡️ CÒN ${Math.max(1, Math.ceil(state.countdownSec))}s`;
+    }
 
     // 3. Weapon Viewmodel Pass
     const showScope = w.scope && state.ads>0.72 && inActive;
