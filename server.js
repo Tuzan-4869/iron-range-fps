@@ -10,6 +10,8 @@ const PUBLIC_HTML = path.join(__dirname, 'public', 'index.html');
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const FIRST_TO_WINS = 5;
 const MAX_HP = 500;
+const MAX_MEDKITS = 2;
+const HEAL_AMOUNT = 150;
 
 // ============================================================================
 // MINIMAL ZERO-DEPENDENCY RFC 6455 WEBSOCKET HELPERS
@@ -111,6 +113,7 @@ function serializeRoom(room) {
       name: p.name,
       ready: p.ready,
       hp: p.hp,
+      medkits: p.medkits,
       score: p.score,
       kills: p.kills,
       headshots: p.headshots
@@ -135,12 +138,12 @@ function startCountdown(room, isNextRound = false) {
     room.round = 1;
     room.winnerSlot = null;
     for (const p of room.slots) {
-      if (p) { p.score = 0; p.kills = 0; p.headshots = 0; p.hp = MAX_HP; }
+      if (p) { p.score = 0; p.kills = 0; p.headshots = 0; p.hp = MAX_HP; p.medkits = MAX_MEDKITS; }
     }
   } else {
     room.round++;
     for (const p of room.slots) {
-      if (p) p.hp = MAX_HP;
+      if (p) { p.hp = MAX_HP; p.medkits = MAX_MEDKITS; }
     }
   }
   broadcastState(room);
@@ -197,7 +200,7 @@ function handleMessage(room, client, msg) {
         yaw: Number(msg.yaw) || 0,
         pitch: Number(msg.pitch) || 0,
         crouch: !!msg.crouch,
-        wIdx: Math.max(0, Math.min(3, parseInt(msg.wIdx, 10) || 0)),
+        wIdx: Math.max(0, Math.min(6, parseInt(msg.wIdx, 10) || 0)),
         moving: !!msg.moving
       });
       break;
@@ -206,9 +209,23 @@ function handleMessage(room, client, msg) {
       if (!opp) return;
       sendJson(opp, {
         type: 'opp_fire',
-        wIdx: Math.max(0, Math.min(3, parseInt(msg.wIdx, 10) || 0)),
+        wIdx: Math.max(0, Math.min(6, parseInt(msg.wIdx, 10) || 0)),
         x0: Number(msg.x0) || 0, y0: Number(msg.y0) || 0, z0: Number(msg.z0) || 0,
         x1: Number(msg.x1) || 0, y1: Number(msg.y1) || 0, z1: Number(msg.z1) || 0
+      });
+      break;
+    }
+    case 'heal': {
+      if (room.status !== 'playing' || client.hp <= 0 || client.hp >= MAX_HP || client.medkits <= 0) return;
+      client.medkits--;
+      const healed = Math.min(HEAL_AMOUNT, MAX_HP - client.hp);
+      client.hp = Math.min(MAX_HP, client.hp + HEAL_AMOUNT);
+      broadcastRoom(room, {
+        type: 'healed',
+        slot,
+        hp: client.hp,
+        healed,
+        medkits: client.medkits
       });
       break;
     }
@@ -286,6 +303,7 @@ function removeClient(room, client) {
   if (remaining) {
     remaining.ready = false;
     remaining.hp = MAX_HP;
+    remaining.medkits = MAX_MEDKITS;
     room.status = 'waiting';
     room.winnerSlot = null;
     sendJson(remaining, { type: 'opponent_left', name: client.name });
@@ -354,6 +372,7 @@ server.on('upgrade', (req, socket) => {
     name: cleanName(url.searchParams.get('name'), slot === 0 ? 'Chiến binh 1' : 'Chiến binh 2'),
     ready: false,
     hp: MAX_HP,
+    medkits: MAX_MEDKITS,
     score: 0,
     kills: 0,
     headshots: 0,
